@@ -29,21 +29,6 @@ curl -F "file=@feed.zip" http://localhost:8080/api/admin/gtfs/import
 - `POST /api/subscriptions`
 - `GET /api/subscriptions`
 
-## Deploying to Render
-
-The repo root `Dockerfile` builds the frontend and packages it inside the Spring Boot jar, so the whole app runs as **one container** — `render.yaml` is a blueprint that creates the web service + free Postgres in one click.
-
-1. Push the repo to GitHub.
-2. On [render.com](https://render.com), **New → Blueprint** → connect `Koninikax/TransitPulse`. Render reads `render.yaml` and provisions the Docker web service plus a free Postgres, wiring `DATABASE_URL` automatically.
-3. Seed GTFS data from your machine against the deployed URL:
-
-```bash
-API_URL=https://<your-app>.onrender.com ./scripts/import-gtfs.sh pune
-API_URL=https://<your-app>.onrender.com ./scripts/import-gtfs.sh
-```
-
-Free-tier caveats: the web service sleeps after ~15 min idle (cold start ~1 min); the free Postgres **expires 30 days after creation** (14-day grace to upgrade, then data is deleted — GTFS data can be re-imported, but user reports/subscriptions would be lost); free DB has no backups and a 1 GB cap (current data ~591 MB).
-
 ## Local demo data
 
 The local database was seeded from public GTFS feeds in [`reclaimchennai/India_GTFS`](https://github.com/reclaimchennai/India_GTFS):
