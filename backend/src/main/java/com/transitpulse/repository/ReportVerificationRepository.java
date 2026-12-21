@@ -9,4 +9,5 @@ public interface ReportVerificationRepository extends JpaRepository<ReportVerifi
     List<ReportVerification> findByIncidentId(UUID incidentId);
     boolean existsByIncidentIdAndReporterId(UUID incidentId, UUID reporterId);
     long countByIncidentIdAndAccurateTrue(UUID incidentId);
+    long countByIncidentId(UUID incidentId);
 }

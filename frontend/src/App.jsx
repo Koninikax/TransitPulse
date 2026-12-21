@@ -1,51 +1,109 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { get, post, remove } from './api'
+import Explore from './components/Explore'
+import RouteDetail from './components/RouteDetail'
+import StopDetail from './components/StopDetail'
+import Incidents from './components/Incidents'
+import Alerts from './components/Alerts'
 
-const api = async (path, options) => {
-  const response = await fetch(`/api${path}`, options)
-  if (!response.ok) throw new Error(await response.text())
-  return response.status === 204 ? null : response.json()
-}
+const TABS = [
+  { id: 'explore', label: 'Explore' },
+  { id: 'incidents', label: 'Incidents' },
+  { id: 'alerts', label: 'My alerts' }
+]
 
 export default function App() {
-  const [query, setQuery] = useState('')
-  const [stops, setStops] = useState([])
-  const [routes, setRoutes] = useState([])
-  const [incidents, setIncidents] = useState([])
-  const [error, setError] = useState('')
-  const [report, setReport] = useState({ title: '', description: '', type: 'DELAY', routeId: '', stopId: '' })
+  const [tab, setTab] = useState('explore')
+  const [detail, setDetail] = useState(null)
+  const [subs, setSubs] = useState([])
+  const [toast, setToast] = useState('')
+  const [reportSeed, setReportSeed] = useState(null)
 
-  useEffect(() => {
-    api('/stops').then(setStops).catch(e => setError(e.message))
-    api('/routes').then(setRoutes).catch(e => setError(e.message))
-    api('/incidents').then(setIncidents).catch(e => setError(e.message))
+  const notify = useCallback((msg) => {
+    setToast(msg)
+    setTimeout(() => setToast(''), 3500)
   }, [])
 
-  const search = async (event) => {
-    event.preventDefault()
-    try {
-      const [s, r] = await Promise.all([api(`/stops?q=${encodeURIComponent(query)}`), api(`/routes?q=${encodeURIComponent(query)}`)])
-      setStops(s); setRoutes(r)
-    } catch (e) { setError(e.message) }
+  const refreshSubs = useCallback(() => get('/subscriptions').then(setSubs).catch(() => {}), [])
+  useEffect(() => { refreshSubs() }, [refreshSubs])
+
+  const openRoute = (id) => setDetail({ type: 'route', id })
+  const openStop = (id) => setDetail({ type: 'stop', id })
+
+  const goTab = (id) => {
+    setTab(id)
+    setDetail(null)
   }
 
-  const submitReport = async (event) => {
-    event.preventDefault()
+  const subscribe = async (routeId, stopId) => {
     try {
-      await api('/incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...report, routeId: report.routeId || null, stopId: report.stopId || null }) })
-      setIncidents(await api('/incidents'))
-      setReport({ title: '', description: '', type: 'DELAY', routeId: '', stopId: '' })
-    } catch (e) { setError(e.message) }
+      await post('/subscriptions', { routeId: routeId || null, stopId: stopId || null })
+      await refreshSubs()
+      notify('Subscribed — you will be alerted about new reports.')
+    } catch (e) {
+      notify(e.message)
+    }
   }
 
-  const routeName = useMemo(() => Object.fromEntries(routes.map(r => [r.id, `${r.agencyName} ${r.shortName}`])), [routes])
-  const stopName = useMemo(() => Object.fromEntries(stops.map(s => [s.id, s.name])), [stops])
+  const unsubscribe = async (id) => {
+    try {
+      await remove(`/subscriptions/${id}`)
+      await refreshSubs()
+      notify('Unsubscribed.')
+    } catch (e) {
+      notify(e.message)
+    }
+  }
 
-  return <main>
-    <header className="hero"><div><span className="eyebrow">PUBLIC TRANSIT INTELLIGENCE</span><h1>Know before you board.</h1><p>Search routes, view community-reported disruptions, and subscribe to the alerts that matter.</p></div><div className="pulse" /></header>
-    <section className="layout">
-      <div className="panel search-panel"><h2>Find transit</h2><form onSubmit={search}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Route, stop, or destination" /><button>Search</button></form><div className="results"><h3>Routes</h3>{routes.map(r => <article className="card" key={r.id}><strong>{r.shortName}</strong><span>{r.longName}</span><small>{r.agencyName}</small></article>)}</div><div className="results"><h3>Stops</h3>{stops.map(s => <article className="card" key={s.id}><strong>{s.name}</strong><span>{s.description || s.zoneId || 'Transit stop'}</span></article>)}</div></div>
-      <div className="panel"><h2>Live community updates</h2>{error && <p className="error">{error}</p>}{incidents.length === 0 ? <p className="muted">No reports yet. Import a GTFS feed and start the conversation.</p> : incidents.map(i => <article className="incident" key={i.id}><div className="incident-top"><span className={`badge ${i.status.toLowerCase()}`}>{i.status}</span><span>{i.type}</span></div><h3>{i.title}</h3><p>{i.description}</p><small>{i.routeId ? routeName[i.routeId] || 'Route' : 'General'} · {i.stopId ? stopName[i.stopId] || 'Stop' : 'Network-wide'}</small></article>)}</div>
-      <form className="panel report-form" onSubmit={submitReport}><h2>Report a disruption</h2><input required value={report.title} onChange={e => setReport({...report,title:e.target.value})} placeholder="Short title" /><textarea required value={report.description} onChange={e => setReport({...report,description:e.target.value})} placeholder="What is happening?" /><div className="form-grid"><select value={report.type} onChange={e => setReport({...report,type:e.target.value})}><option>DELAY</option><option>DIVERSION</option><option>STOP_CLOSED</option><option>OVERCROWDING</option><option>OTHER</option></select><select value={report.routeId} onChange={e => setReport({...report,routeId:e.target.value})}><option value="">Any route</option>{routes.map(r => <option key={r.id} value={r.id}>{r.shortName}</option>)}</select><select value={report.stopId} onChange={e => setReport({...report,stopId:e.target.value})}><option value="">Any stop</option>{stops.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div><button className="primary">Submit report</button></form>
-    </section>
-  </main>
+  const reportIssue = (seed) => {
+    setReportSeed(seed)
+    setTab('incidents')
+    setDetail(null)
+  }
+
+  const detailProps = {
+    onBack: () => setDetail(null),
+    onOpenRoute: openRoute,
+    onOpenStop: openStop,
+    onReportIssue: reportIssue,
+    subs,
+    subscribe,
+    unsubscribe,
+    notify
+  }
+
+  return (
+    <>
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">◉</span>
+          <span>TransitPulse</span>
+        </div>
+        <nav>
+          {TABS.map((t) => (
+            <button key={t.id} className={tab === t.id && !detail ? 'active' : ''} onClick={() => goTab(t.id)}>
+              {t.label}
+              {t.id === 'alerts' && subs.length > 0 && <span className="nav-count">{subs.length}</span>}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main className="page">
+        {detail?.type === 'route' ? (
+          <RouteDetail routeId={detail.id} {...detailProps} />
+        ) : detail?.type === 'stop' ? (
+          <StopDetail stopId={detail.id} {...detailProps} />
+        ) : tab === 'explore' ? (
+          <Explore onSelectRoute={openRoute} onSelectStop={openStop} />
+        ) : tab === 'incidents' ? (
+          <Incidents onOpenRoute={openRoute} onOpenStop={openStop} notify={notify} reportSeed={reportSeed} onSeedConsumed={() => setReportSeed(null)} />
+        ) : (
+          <Alerts subs={subs} unsubscribe={unsubscribe} notify={notify} />
+        )}
+      </main>
+
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  )
 }
