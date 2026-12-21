@@ -8,4 +8,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TripRepository extends JpaRepository<Trip, UUID> {
     List<Trip> findByRouteId(UUID routeId);
     java.util.Optional<Trip> findByTripId(String tripId);
+    List<Trip> findByTripIdStartingWith(String prefix);
 }

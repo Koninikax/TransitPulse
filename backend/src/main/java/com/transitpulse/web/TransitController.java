@@ -23,5 +23,5 @@ public class TransitController {
     @PostMapping("/incidents/{id}/verify") public void verify(@PathVariable UUID id, @RequestParam boolean accurate, @RequestHeader(value="X-User-Id", required=false) UUID userId) { service.verify(id,userId==null?UUID.randomUUID():userId,accurate); }
     @PostMapping("/subscriptions") public AlertSubscription subscribe(@RequestBody SubscriptionRequest request, @RequestHeader(value="X-User-Id", required=false) UUID userId) { return service.subscribe(userId==null?UUID.randomUUID():userId,request.routeId(),request.stopId()); }
     @GetMapping("/subscriptions") public List<AlertSubscription> subscriptions(@RequestHeader(value="X-User-Id", required=false) UUID userId) { return service.subscriptions(userId==null?UUID.randomUUID():userId); }
-    @PostMapping("/admin/gtfs/import") public Map<String,Integer> importGtfs(@RequestParam("file") MultipartFile file) throws Exception { return Map.of("imported", importer.importZip(file.getBytes())); }
+    @PostMapping("/admin/gtfs/import") public Map<String,Integer> importGtfs(@RequestParam("file") MultipartFile file) throws Exception { return Map.of("imported", importer.importZip(file.getBytes(), file.getOriginalFilename())); }
 }

@@ -28,4 +28,14 @@ curl -F "file=@feed.zip" http://localhost:8080/api/admin/gtfs/import
 - `POST /api/subscriptions`
 - `GET /api/subscriptions`
 
+## Local demo data
+
+The local database was seeded from public GTFS feeds in [`reclaimchennai/India_GTFS`](https://github.com/reclaimchennai/India_GTFS):
+
+- Bengaluru bus + metro
+- Kolkata all-modes feed
+- Pune bus + metro
+
+Imported row counts after seeding: 26,525 stops, 8,504 routes, 96,627 trips, 2,885,993 stop times, and 369,201 route-stop links.
+
 The backend currently permits requests for development. Production deployments should add real authentication, authorization for the GTFS import endpoint, PostGIS geography columns/indexes, Flyway migrations, and an async notification worker.
