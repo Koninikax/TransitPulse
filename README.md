@@ -28,21 +28,20 @@ curl -F "file=@feed.zip" http://localhost:8080/api/admin/gtfs/import
 - `POST /api/subscriptions`
 - `GET /api/subscriptions`
 
-## Deploying to Adaptable
+## Deploying to Render
 
-The repo root `Dockerfile` builds the frontend and packages it inside the Spring Boot jar, so the whole app runs as **one container** — no separate frontend hosting needed.
+The repo root `Dockerfile` builds the frontend and packages it inside the Spring Boot jar, so the whole app runs as **one container** — `render.yaml` is a blueprint that creates the web service + free Postgres in one click.
 
 1. Push the repo to GitHub.
-2. On [adaptable.io](https://adaptable.io), create an app → deploy from your GitHub repo. Adaptable detects the Dockerfile automatically.
-3. Add a **PostgreSQL** database from the Adaptable marketplace and set the env vars the backend expects (either `DATABASE_URL`, which is auto-converted, or `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` directly). The app listens on `$PORT` (falls back to 8080).
-4. Seed GTFS data from your machine against the deployed URL:
+2. On [render.com](https://render.com), **New → Blueprint** → connect `Koninikax/TransitPulse`. Render reads `render.yaml` and provisions the Docker web service plus a free Postgres, wiring `DATABASE_URL` automatically.
+3. Seed GTFS data from your machine against the deployed URL:
 
 ```bash
-API_URL=https://<your-app>.adaptable.app ./scripts/import-gtfs.sh pune
-API_URL=https://<your-app>.adaptable.app ./scripts/import-gtfs.sh
+API_URL=https://<your-app>.onrender.com ./scripts/import-gtfs.sh pune
+API_URL=https://<your-app>.onrender.com ./scripts/import-gtfs.sh
 ```
 
-Notes: Redis is optional (no cache annotations are used yet); the DB is ~591 MB after a full import; free-tier apps may sleep when idle.
+Free-tier caveats: the web service sleeps after ~15 min idle (cold start ~1 min); the free Postgres **expires 30 days after creation** (14-day grace to upgrade, then data is deleted — GTFS data can be re-imported, but user reports/subscriptions would be lost); free DB has no backups and a 1 GB cap (current data ~591 MB).
 
 ## Local demo data
 
