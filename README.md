@@ -1,3 +1,4 @@
+
 # TransitPulse
 
 TransitPulse is a Spring Boot 4 backend for public-transport search, GTFS static-data import, community incident reporting, report verification, route subscriptions, and notification outbox processing.
@@ -55,3 +56,4 @@ Imported row counts after seeding: 26,525 stops, 8,504 routes, 96,627 trips, 2,8
 
 The backend currently permits requests for development. Production deployments should add real authentication, authorization for the GTFS import endpoint, PostGIS geography columns/indexes, Flyway migrations, and an async notification worker.
 <img width="1865" height="913" alt="Screenshot 2026-12-21 093008" src="https://github.com/user-attachments/assets/6e233d8f-d9ba-4991-9bda-23a1f846d7f6" />
+<img width="1867" height="912" alt="Screenshot 2026-12-21 094026" src="https://github.com/user-attachments/assets/bb38da1c-1677-46c9-9f1b-d817244946f5" />
